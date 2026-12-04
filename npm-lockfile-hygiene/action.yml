@@ -57,9 +57,11 @@ runs:
         while IFS= read -r f; do
           [ -f "$f" ] || continue
           FOUND=1
+          # `|| true`: a lockfile with no URLs (pnpm omits them for the default registry) matches
+          # nothing, and grep's exit 1 would otherwise abort the step under pipefail.
           HOSTS=$(grep -oE "\"?${KEYS}\"?[[:space:]]*[:=]?[[:space:]]*\"?https?://[^\"' ,)}]+" "$f" 2>/dev/null \
             | grep -oE 'https?://[^"'\'' ,)}]+' \
-            | sed -E 's#^(https?://[^/]+).*#\1#' | sort -u)
+            | sed -E 's#^(https?://[^/]+).*#\1#' | sort -u || true)
           for h in $HOSTS; do
             echo "$h" | grep -qE "://($ALLOW)$" || BAD="${BAD}${f}: ${h}"$'\n'
           done
